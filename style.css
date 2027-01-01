@@ -117,7 +117,6 @@ nav a:hover{opacity:1}
 /* Series index */
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap);padding:0 var(--edge) 32px;min-height:calc(100svh - var(--header))}
 .tile{grid-column:span 3;display:flex;flex-direction:column}
-.grid[data-group=company] .tile:nth-child(n+3){grid-column:span 2}
 .tile-zoom{position:relative;display:block;overflow:hidden;flex:1;min-height:max(26vh,16vw);background:#222;color:#fff}
 .tile-zoom .thumb{position:absolute;inset:0}
 .tile-no,.tile-enter{position:absolute;left:21px;top:17px;font:12px var(--mono);text-shadow:0 1px 6px #0008}
@@ -169,8 +168,8 @@ nav a:hover{opacity:1}
 .west .row-5,.heroine .row-2,.paint .row-2,.scenes .row-2{margin:3.6vw 0;gap:4vw}
 .west .row-5 .photograph:last-child,.paint .row-2 .photograph:first-child{flex-grow:2.6;margin-top:8vw}
 .heroine .row-2 .photograph:last-child{margin-top:7vw}
-.heroine .row-3,.west .row-6,.scenes .row-2,.nivea .row-4,.paint .row-3,.kalamango .row-4,.kalamango .row-6{width:80%;justify-self:center;margin:3vw 0}
-.yi .row-3,.nivea .row-2,.paint .row-4,.kalamango .row-2{padding:4vw 0}
+.heroine .row-3,.west .row-6,.scenes .row-2,.paint .row-3,.kalamango .row-4,.kalamango .row-6{width:80%;justify-self:center;margin:3vw 0}
+.yi .row-3,.paint .row-4,.kalamango .row-2{padding:4vw 0}
 .models .spread{width:80%;gap:3vw}
 .models .pair{gap:2vw}
 .models .row-3{justify-self:center;width:78%;margin:3vw 0}
@@ -235,9 +234,6 @@ dialog::backdrop{background:#0a0a0a82}
 @media(max-aspect-ratio:1/1){
   .grid{min-height:0}
   .tile-zoom{min-height:0;aspect-ratio:1.3;width:100%;flex:none}
-  .grid[data-group=company] .tile:nth-child(n+3){grid-column:span 3}
-  .grid[data-group=company] .tile:last-child{grid-column:1/-1}
-  .grid[data-group=company] .tile:last-child .tile-zoom{aspect-ratio:2.1}
   .accordion{flex-direction:column;top:var(--header);height:calc(100% - var(--header) - var(--base) - clamp(170px,18vh,245px))}
   .leaf{width:100%;flex:1 1 0}
   .leaf[aria-expanded=true]{flex-grow:4.1}
@@ -321,7 +317,6 @@ dialog::backdrop{background:#0a0a0a82}
   .actions svg{width:27px}
   .steps{gap:9px;z-index:1}
   .steps button{width:13.75vw;aspect-ratio:1.28}
-  .steps:has(button:nth-child(5)) button{width:10.55vw;aspect-ratio:1}
   .steps button:after,.framestrip button:after{inset:-3px}
   .caption{font-size:11px;letter-spacing:.06em}
   .caption span{font-size:13px}
@@ -339,7 +334,7 @@ dialog::backdrop{background:#0a0a0a82}
   .leaf-open{font-size:16px}
   .grid{display:block}
   .tile{margin-bottom:16px}
-  .tile-zoom,.grid[data-group=company] .tile:last-child .tile-zoom{aspect-ratio:1.68}
+  .tile-zoom{aspect-ratio:1.68}
   .tile>a{min-height:47px}
   .tile-no{top:14px;left:14px}
   .subline{height:59px}
@@ -412,16 +407,13 @@ dialog::backdrop{background:#0a0a0a82}
 }
 @media(max-aspect-ratio:4/5){
   [data-id=covers] .feature img,[data-id=paint] .feature img{object-position:center}
-  .exhibition:is([data-id=kalamango],[data-id=nivea]){--top:max(var(--header),15dvh);--bottom:calc(var(--base) + clamp(142px,21dvh,240px))}
+  .exhibition[data-id=kalamango]{--top:max(var(--header),15dvh);--bottom:calc(var(--base) + clamp(142px,21dvh,240px))}
   .exhibition[data-id=kalamango] .scene{background:#141714}
-  .exhibition[data-id=nivea] .scene{background:#102328}
-  .exhibition:is([data-id=kalamango],[data-id=nivea]):after{display:none}
+  .exhibition[data-id=kalamango]:after{display:none}
   .feature video{top:var(--top);height:calc(100% - var(--top) - var(--bottom));object-position:50% 50%}
-  [data-id=nivea] video{object-position:35% 50%}
   .timecode{display:block;font-size:10px;bottom:calc(var(--bottom) - 29px);left:var(--edge);right:auto}
   .preview-toggle{margin:0;top:auto;bottom:calc(clamp(142px,21dvh,240px) - 22px - 39px);right:-11px}
-  .exhibition:is([data-id=kalamango],[data-id=nivea]) .current{bottom:calc(var(--base) + 22px)}
-  [data-id=nivea] .headline a span{font-size:min(17vw,11vh)}
+  .exhibition[data-id=kalamango] .current{bottom:calc(var(--base) + 22px)}
   [data-id=kalamango] .headline a span{font-size:min(14vw,10vh)}
 }
 #series:focus{outline:0}

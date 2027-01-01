@@ -4,7 +4,7 @@ const $$ = (q, scope = document) => [...scope.querySelectorAll(q)];
 const pad = n => String(n).padStart(2,'0');
 const icon = id => '<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const pathFor = (key, size = 'large') => './images/'+size+'/'+key+'.webp';
-const pos = {Y5:'55% 33%', W3:'59% 52%', M10:'50% 47%', Y3:'62% 42%', Y2:'30% 44%', F5:'42% 33%', A1:'55% 50%', K3:'53% 51%', N7:'49% 57%', S11:'52% 50%', C5:'70% 38%', M7:'50% 41%'};
+const pos = {Y5:'55% 33%', W3:'59% 52%', M10:'50% 47%', Y3:'62% 42%', Y2:'30% 44%', F5:'42% 33%', A1:'55% 50%', K3:'53% 51%', S11:'52% 50%', C5:'70% 38%', M7:'50% 41%'};
 const image = (key, large, lazy = false) => {
   const [w,h] = dimensions[key];
   return '<img src="'+pathFor(key,large?'large':'small')+'" width="'+w+'" height="'+h+'" alt="'+altFor(key)+'" draggable="false" '+(lazy?'loading="lazy" ':'')+'decoding="async">';
@@ -99,7 +99,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const cycle = (i,n) => (i+n)%n;
 const selected = () => gallery[store[section]];
 const projectURL = w => '#'+w.type+'/'+w.id;
-const english = w => ({models:'Studies', heroine:'Heroine',nivea:'Nivea'})[w.id] || w.en;
+const english = w => ({models:'Studies', heroine:'Heroine'})[w.id] || w.en;
 const mediaCount = w => (w.films ? pad(w.films.length)+' 支短片　·　':'') + pad(w.frames.length)+' 幅作品';
 const file = (f, ext='mp4') => './films/'+f.key+'.'+ext;
 let section='personal', active, gallery=[], isIndex=false, ignoreUntil=0;
@@ -244,6 +244,10 @@ function render() {
   section=group==='company'?'company':'personal';
   gallery=groups[section];active=gallery.find(w=>w.id===slug);
   isIndex=slug==='index';
+  if(slug&&!isIndex&&!active&&(slug!=='feature'||!gallery.some(w=>w.id===feature))){
+    history.replaceState(null,'','#'+section+'/index');
+    isIndex=true;
+  }
   if(!slug)store[section]=0;
   if(slug==='feature')store[section]=Math.max(0,gallery.findIndex(w=>w.id===feature));
   if(viewer.open)viewer.close();
@@ -267,6 +271,9 @@ function render() {
     store[section]=gallery.indexOf(active);
     seriesPage(active);
     if(feature==='live')$('.live-photo',detail)?.scrollIntoView({block:'start'});
+    else if(/^[1-9]\d*$/.test(feature)&&Number(feature)<=active.frames.length){
+      $$('.photograph',detail)[Number(feature)-1]?.scrollIntoView({block:'center'});
+    }
   }else if(isIndex){
     seriesIndex();
     window.scrollTo(0,history.state?.indexY||0);
