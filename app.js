@@ -4,7 +4,7 @@ const $$ = (q, scope = document) => [...scope.querySelectorAll(q)];
 const pad = n => String(n).padStart(2,'0');
 const icon = id => '<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const pathFor = (key, size = 'large') => './images/'+size+'/'+key+'.webp';
-const pos = {W3:'59% 52%', M10:'50% 47%', Y3:'62% 42%', Y2:'30% 44%', F5:'42% 33%', A1:'55% 50%', K3:'53% 51%', N7:'49% 57%', S11:'52% 50%', C5:'70% 38%', M7:'50% 41%'};
+const pos = {Y5:'55% 33%', W3:'59% 52%', M10:'50% 47%', Y3:'62% 42%', Y2:'30% 44%', F5:'42% 33%', A1:'55% 50%', K3:'53% 51%', N7:'49% 57%', S11:'52% 50%', C5:'70% 38%', M7:'50% 41%'};
 const image = (key, large, lazy = false) => {
   const [w,h] = dimensions[key];
   return '<img src="'+pathFor(key,large?'large':'small')+'" width="'+w+'" height="'+h+'" alt="'+altFor(key)+'" draggable="false" '+(lazy?'loading="lazy" ':'')+'decoding="async">';
@@ -21,13 +21,14 @@ const groups = {
 const displayName = {personal:'个人创作', company:'公司作品'};
 const store = { personal:0, company:0 };
 const stage = $('.stage'), about = $('.about'), viewer = $('.viewer'), detail = $('#series');
-// Four photographs from the personal series 意. The small crops keep the
+// Photographs from the personal series 意. The small crops keep the
 // subject in view while the active crop leaves room for the full gesture.
 const folds = {
   Y2: ['白袍与长剑', '23% 49%', '37% 51%'],
   Y1: ['逆光下的剑锋', '32% 43%', '42% 46%'],
   Y3: ['环形墨迹', '63% 43%', '57% 44%'],
-  Y4: ['贴地飞掠', '21% 38%', '51% 45%']
+  Y4: ['贴地飞掠', '21% 38%', '51% 45%'],
+  Y5: ['人马掠影', '58% 29%', '54% 42%']
 };
 
 function createAccordion(scene){
@@ -36,7 +37,7 @@ function createAccordion(scene){
   const band=document.createElement('div');
   band.className='accordion';
   band.role='group';
-  band.setAttribute('aria-label','意，四幅作品');
+  band.setAttribute('aria-label','意，'+keys.length+' 幅作品');
   scene.append(band);
   let chosen=0;
   const slides=keys.map((key,i)=>{
@@ -50,6 +51,7 @@ function createAccordion(scene){
     slide.innerHTML=image(key,true)+'<span class="leaf-caption"><b>'+pad(i+1)+'</b><span>'+caption+'</span></span><span class="leaf-open" aria-hidden="true">'+icon('ne')+'</span>';
     $('img',slide).fetchPriority=i===0?'high':'auto';
     band.append(slide);
+    if(liveKeys.has(key))mountLive(slide,key,'leaf');
     return slide;
   });
   function select(index){
@@ -59,7 +61,7 @@ function createAccordion(scene){
       btn.style.removeProperty('--mx');btn.style.removeProperty('--my');
     });
     band.dataset.focus=keys[index];
-
+    syncLive();
   }
   select(0);
   slides.forEach((btn,i)=>{
@@ -111,6 +113,7 @@ function animateLayout(update) {
   next.finished.finally(()=>{if(previousTransition===next)previousTransition=null});
 }
 function release(container) {
+  removeLive(container);
   $$('video',container).forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
 }
 function stopPreview(){
@@ -140,6 +143,7 @@ function displayCover(dir=0) {
   if(old){
     old.style.viewTransitionName='none';
     old.inert=true;
+    removeLive(old);
     $('video',old)?.pause();
     old.classList.add('retiring');
   }
@@ -262,6 +266,7 @@ function render() {
   if(active){
     store[section]=gallery.indexOf(active);
     seriesPage(active);
+    if(feature==='live')$('.live-photo',detail)?.scrollIntoView({block:'start'});
   }else if(isIndex){
     seriesIndex();
     window.scrollTo(0,history.state?.indexY||0);
@@ -299,7 +304,8 @@ document.addEventListener('click',e=>{
 indexButton.onclick=()=>go(isIndex?featureHash(store[section]):'#'+section+'/index',true,true);
 $('.actions .back').onclick=()=>switchTo(store[section]-1);
 $('.actions .forward').onclick=()=>switchTo(store[section]+1);
-$('#info').onclick=()=>{stopPreview();about.showModal()};
+$('#info').onclick=()=>{stopPreview();about.showModal();syncLive()};
+about.addEventListener('close',syncLive);
 $('.info-close').onclick=()=>about.close();
 about.onclick=e=>{
   if(e.target===about){
@@ -374,8 +380,10 @@ function seriesPage(w){
   const rows=w.rows.map((row,idx)=>{
     const items=row.map(code=>{
       const [width,height]=dimensions[code], n=counter++;
-      return '<button class="photograph" data-frame="'+n+'" aria-label="放大第'+(n+1)+'幅，'+altFor(code)+'" style="--ratio:'+width/height+'">'+image(code,true,idx>0||!!w.films)+
+      const live=liveKeys.has(code);
+      const photo='<button class="photograph" data-frame="'+n+'" aria-label="放大第'+(n+1)+'幅，'+altFor(code)+'" style="--ratio:'+width/height+'">'+image(code,!live,idx>0||!!w.films)+
         '<span class="mag" aria-hidden="true">'+icon('lens')+'</span></button>';
+      return live?'<figure class="live-photo" data-live="'+code+'" style="--ratio:'+width/height+'">'+photo+'</figure>':photo;
     }).join('');
     return '<div class="picture-row row-'+(idx+1)+(row.length>1?' pair':' full')+'">'+items+'</div>';
   }).join('');
@@ -387,13 +395,14 @@ function seriesPage(w){
     '<div class="endbar"><button class="return">'+icon('long')+'返回'+w.section+'</button><a class="next-project" href="'+projectURL(next)+'"><div><small>下一系列</small><strong>'+next.name+'</strong></div>'+
     '<div class="mini" style="--pos:'+pos[next.cover]+'">'+image(next.tile,false,true)+'</div>'+icon('long')+'</a></div>';
   if(w.films)initPlayer(w);
+  $$('.live-photo',detail).forEach(figure=>mountLive($('.photograph',figure),figure.dataset.live,'page'));
   $$('.return',detail).forEach(btn=>btn.onclick=leaveProject);
   $('.all-images').onclick=()=>openGallery(w,0,true);
   $$('.photograph',detail).forEach(btn=>btn.onclick=()=>openGallery(w,+btn.dataset.frame));
   detail.tabIndex=-1;detail.focus({preventScroll:true});
 }
 
-const canvas=$('.canvas'),full=$('.canvas img'),strip=$('.framestrip'),overview=$('.overview');
+const canvas=$('.canvas'),full=$('.gallery-art'),fullImage=$('img',full),strip=$('.framestrip'),overview=$('.overview');
 let frames=[], frameIndex=0, tiled=false;
 let enlarged=false,panX=0,panY=0,pointer=null;
 function pan(x,y){
@@ -418,6 +427,7 @@ function openGallery(w, n, gridMode=false){
     if(tiled)toggleOverview(i);else showFrame(i);
   });
   viewer.showModal();
+  syncLive();
   strip.scrollTop=strip.scrollLeft=0;
   setTiled(gridMode,n);
 }
@@ -427,6 +437,7 @@ function centerFrame(smooth=false){
   strip.scrollTo({left:item.offsetLeft+(item.offsetWidth-strip.clientWidth)/2,top:0,behavior:smooth&&!motion.matches?'smooth':'instant'});
 }
 function showFrame(n){
+  galleryPlayer?.destroy();galleryPlayer=null;
   frameIndex=cycle(n,frames.length);
   const code=frames[frameIndex];
   $('.view-count').textContent=pad(frameIndex+1)+' / '+pad(frames.length);
@@ -436,11 +447,12 @@ function showFrame(n){
   });
   full.style.viewTransitionName=tiled?'none':'frame-'+code;
   if(tiled)return;
-  full.alt=altFor(code);
+  fullImage.alt=altFor(code);
   const [width,height]=dimensions[code];
   full.style.width='min(97%,'+(100*width/height)+'cqh)';
   full.style.aspectRatio=width+'/'+height;
-  full.src=pathFor(code);
+  fullImage.src=pathFor(code);
+  if(liveKeys.has(code))galleryPlayer=mountLive(full,code,'viewer');
   zoom(false);
   centerFrame(true);
   if(!motion.matches&&!previousTransition)full.animate([{opacity:.45},{opacity:1}],{duration:280});
@@ -485,11 +497,16 @@ canvas.addEventListener('pointerup',e=>{
   pointer=null;
 });
 canvas.onpointercancel=()=>{pointer=null;canvas.classList.remove('panning')};
-viewer.addEventListener('close',()=>{pointer=null;zoom(false);full.removeAttribute('src');strip.replaceChildren()});
+viewer.addEventListener('close',()=>{
+  galleryPlayer?.destroy();galleryPlayer=null;
+  pointer=null;zoom(false);fullImage.removeAttribute('src');strip.replaceChildren();
+  syncLive();
+});
 window.addEventListener('resize',()=>{if(viewer.open){zoom(false);centerFrame()}});
 document.addEventListener('visibilitychange',()=>{
+  syncLive();
   if(document.hidden){
-    const current=$('.scene:last-child video',stage);
+    const current=$('.scene:last-child video:not(.live-video)',stage);
     resumeClip=current&&!current.paused?current:null;
     $$('video').forEach(v=>v.pause());
   }else if(resumeClip){
